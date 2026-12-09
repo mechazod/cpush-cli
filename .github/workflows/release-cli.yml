@@ -30,15 +30,9 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v6
-      - uses: actions/setup-python@v6
-        with: { python-version: "3.12" }
-      - run: pip install -e ".[server]" pytest httpx
-      - run: pytest tests/test_signing.py tests/test_update.py -q
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-        with: { workspaces: cli-rs }
       - run: cargo test --release --locked
-        working-directory: cli-rs
 
   binaries:
     needs: test
@@ -59,18 +53,17 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with: { targets: "${{ matrix.target }}" }
       - uses: Swatinem/rust-cache@v2
-        with: { workspaces: cli-rs, key: "${{ matrix.target }}" }
+        with: { key: "${{ matrix.target }}" }
       - run: cargo build --release --locked --target ${{ matrix.target }}
-        working-directory: cli-rs
       - name: Smoke test the binary
         if: matrix.run
         shell: bash
-        run: ./cli-rs/target/${{ matrix.target }}/release/${{ matrix.bin }} --version
+        run: ./target/${{ matrix.target }}/release/${{ matrix.bin }} --version
       - name: Name and checksum
         shell: bash
         run: |
           mkdir out
-          cp cli-rs/target/${{ matrix.target }}/release/${{ matrix.bin }} out/${{ matrix.name }}
+          cp target/${{ matrix.target }}/release/${{ matrix.bin }} out/${{ matrix.name }}
           cd out
           (sha256sum ${{ matrix.name }} 2>/dev/null || shasum -a 256 ${{ matrix.name }}) > ${{ matrix.name }}.sha256
       - uses: actions/upload-artifact@v7
@@ -88,9 +81,9 @@ jobs:
       - uses: actions/checkout@v6
       - name: Tag must match the version in Cargo.toml
         run: |
-          want="v$(grep -m1 '^version' cli-rs/Cargo.toml | cut -d'"' -f2)"
+          want="v$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)"
           if [ "$want" != "$GITHUB_REF_NAME" ]; then
-            echo "Tag $GITHUB_REF_NAME does not match cli-rs/Cargo.toml ($want). Bump the version, then re-tag." >&2
+            echo "Tag $GITHUB_REF_NAME does not match Cargo.toml ($want). Bump the version, then re-tag." >&2
             exit 1
           fi
       - uses: actions/download-artifact@v8
