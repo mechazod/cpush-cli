@@ -29,7 +29,7 @@ jobs:
   test:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - uses: actions/setup-python@v6
         with: { python-version: "3.12" }
       - run: pip install -e ".[server]" pytest httpx
@@ -55,7 +55,7 @@ jobs:
           - { os: windows-2025,   target: x86_64-pc-windows-msvc,    name: cpush-windows-x64.exe, bin: cpush.exe, run: true }
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
         with: { targets: "${{ matrix.target }}" }
       - uses: Swatinem/rust-cache@v2
@@ -85,7 +85,7 @@ jobs:
     permissions:
       contents: write       # needed to create the release
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - name: Tag must match the version in Cargo.toml
         run: |
           want="v$(grep -m1 '^version' cli-rs/Cargo.toml | cut -d'"' -f2)"
