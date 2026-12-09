@@ -1,0 +1,30 @@
+{
+ "_bad": [
+  "abs",
+  "backslash",
+  "dots",
+  "drive",
+  "dupe",
+  "empty_seg",
+  "slip",
+  "slip2",
+  "symlink"
+ ],
+ "_signed": {
+  "fingerprint": "1e:fc:98:ad:55:05:be:17:77:35:b6:7a:8a:9e:82:ed",
+  "fingerprint_enc": "22:72:86:49:bc:69:f2:5b:7c:76:74:af:39:05:1f:d3",
+  "hash": "2162a13014c0628cb6087a4db8a5bc9c8159389b023d3aaa44c6cc430b35546a"
+ },
+ "basic": {
+  "hash": "6bfbdf244d5654e6319e70aa841f7bf77204038523cb570ee87c6154cbd682b4"
+ },
+ "ignored": {
+  "hash": "ee7cd0567f708f3e08f44bf795bf5d2373d02e2b407577a17cc71dbeda5bb2c6"
+ },
+ "sorting": {
+  "hash": "39db83b8764a9dc8016022bdb32d74cf66e7389aa5f4cb4078ef0eadc43f4f61"
+ },
+ "unicode": {
+  "hash": "1c726b23a6012e63ff8aa947952a06841b846c8af4fa2429604fc262540cc00e"
+ }
+}
