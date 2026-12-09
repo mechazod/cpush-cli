@@ -1,0 +1,103 @@
+# Builds the Rust `cpush` CLI (cli-rs/) for Linux, macOS (Apple silicon + Intel) and Windows, and attaches the
+# binaries to a GitHub Release with SHA-256 checksums. The asset names are what scripts/install.sh and
+# `cpush upgrade` look for, so do not rename them.
+#
+# How to run it:
+#   * every push / pull request touching cli-rs/ or the Python code runs the tests (job "test") and a build
+#     check (job "binaries"), but publishes nothing;
+#   * pushing a tag like v0.9.0 also runs job "release", which creates the GitHub Release.
+name: release-cli
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read            # least privilege; only the release job gets write access
+
+concurrency:
+  group: release-cli-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.12" }
+      - run: pip install -e ".[server]" pytest httpx
+      - run: pytest tests/test_signing.py tests/test_update.py -q
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: cli-rs }
+      - run: cargo test --release --locked
+        working-directory: cli-rs
+
+  binaries:
+    needs: test
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # ubuntu-22.04 keeps the binary runnable on older distros (glibc 2.35+). GitHub ends support for this
+          # image in April 2027: then switch to ubuntu-24.04 (needs glibc 2.39+) or build a static musl binary.
+          - { os: ubuntu-22.04,   target: x86_64-unknown-linux-gnu,  name: cpush-linux-x64,       bin: cpush,     run: true }
+          - { os: macos-15,       target: aarch64-apple-darwin,      name: cpush-macos-arm64,     bin: cpush,     run: true }
+          # Intel Mac binary is cross-compiled on the Apple-silicon runner (the old Intel runners were retired).
+          - { os: macos-15,       target: x86_64-apple-darwin,       name: cpush-macos-x64,       bin: cpush,     run: false }
+          - { os: windows-2025,   target: x86_64-pc-windows-msvc,    name: cpush-windows-x64.exe, bin: cpush.exe, run: true }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: dtolnay/rust-toolchain@stable
+        with: { targets: "${{ matrix.target }}" }
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: cli-rs, key: "${{ matrix.target }}" }
+      - run: cargo build --release --locked --target ${{ matrix.target }}
+        working-directory: cli-rs
+      - name: Smoke test the binary
+        if: matrix.run
+        shell: bash
+        run: ./cli-rs/target/${{ matrix.target }}/release/${{ matrix.bin }} --version
+      - name: Name and checksum
+        shell: bash
+        run: |
+          mkdir out
+          cp cli-rs/target/${{ matrix.target }}/release/${{ matrix.bin }} out/${{ matrix.name }}
+          cd out
+          (sha256sum ${{ matrix.name }} 2>/dev/null || shasum -a 256 ${{ matrix.name }}) > ${{ matrix.name }}.sha256
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.name }}
+          path: out/*
+
+  release:
+    needs: binaries
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write       # needed to create the release
+    steps:
+      - uses: actions/checkout@v6
+      - name: Tag must match the version in Cargo.toml
+        run: |
+          want="v$(grep -m1 '^version' cli-rs/Cargo.toml | cut -d'"' -f2)"
+          if [ "$want" != "$GITHUB_REF_NAME" ]; then
+            echo "Tag $GITHUB_REF_NAME does not match cli-rs/Cargo.toml ($want). Bump the version, then re-tag." >&2
+            exit 1
+          fi
+      - uses: actions/download-artifact@v8
+        with:
+          path: out
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: out/*
+          generate_release_notes: true

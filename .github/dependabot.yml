@@ -1,0 +1,9 @@
+# Keeps the actions used by the workflows (and the Rust crates) up to date with pull requests.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }
+  - package-ecosystem: cargo
+    directory: /cli-rs
+    schedule: { interval: monthly }
