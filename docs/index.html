@@ -3,17 +3,90 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>cpush — CodePush-compatible OTA CLI</title>
+  <title>cpush — Ship mobile app updates in minutes, not review cycles</title>
+  <meta name="description" content="cpush is a fast, open-source, single-binary Rust CLI for CodePush-compatible servers. Push over-the-air updates to your iOS and Android apps without waiting on store review." />
+  <meta name="keywords" content="codepush cli, codepush alternative, over-the-air updates, OTA updates, react native OTA, cordova updates, appcenter codepush replacement, mobile app deployment, rust cli, open source" />
+  <meta name="robots" content="index, follow, max-image-preview:large" />
+  <meta name="author" content="mechazod" />
+  <meta name="theme-color" content="#8b2635" />
+  <link rel="canonical" href="https://mechazod.github.io/cpush-cli/" />
+  <!-- TODO(owner): after adding the site in Google Search Console, paste your verification token here -->
+  <!-- <meta name="google-site-verification" content="YOUR_TOKEN" /> -->
+  <!-- TODO(owner): add a 1200x630 preview image and uncomment -->
+  <!-- <meta property="og:image" content="https://mechazod.github.io/cpush-cli/og.png" /> -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "cpush",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "Linux, macOS, Windows",
+    "description": "Open-source, single-binary Rust CLI for CodePush-compatible servers. Ship over-the-air updates to iOS and Android apps without waiting on store review.",
+    "url": "https://mechazod.github.io/cpush-cli/",
+    "downloadUrl": "https://github.com/mechazod/cpush-cli/releases",
+    "codeRepository": "https://github.com/mechazod/cpush-cli",
+    "programmingLanguage": "Rust",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "What can I update over the air?",
+        "acceptedAnswer": { "@type": "Answer", "text": "OTA updates deliver changes to your app's JavaScript bundle and bundled assets, for example in React Native or Cordova apps. Changes to native code, permissions or SDKs still require a normal store release." }
+      },
+      {
+        "@type": "Question",
+        "name": "Do I need to host my own server?",
+        "acceptedAnswer": { "@type": "Answer", "text": "cpush is a CLI that talks to a CodePush-compatible server. You point it at the server you run or use, for example with cpush login https://codepush.example.com." }
+      },
+      {
+        "@type": "Question",
+        "name": "Is cpush free?",
+        "acceptedAnswer": { "@type": "Answer", "text": "Yes. cpush is open source. You can use it, inspect it and contribute on GitHub." }
+      }
+    ]
+  }
+  </script>
+  <meta property="og:title" content="cpush — Ship mobile app updates in minutes" />
+  <meta property="og:description" content="Open-source Rust CLI for CodePush-compatible servers. One binary. No Node runtime. Built for teams shipping to the App Store and Google Play." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://mechazod.github.io/cpush-cli/" />
+  <meta name="twitter:card" content="summary" />
   <style>
     :root {
       --bg: #f6f4ef;
+      --bg-alt: #efece4;
       --fg: #1f2328;
       --muted: #59636e;
       --accent: #8b2635;
+      --accent-fg: #ffffff;
       --card: #ffffff;
       --border: #d0d7de;
+      --term-bg: #16181d;
+      --term-fg: #e6e6e6;
+      --term-dim: #8b93a1;
+      --ok: #3fb950;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #14161a;
+        --bg-alt: #1a1d22;
+        --fg: #e8e6e1;
+        --muted: #9aa3ad;
+        --accent: #e0566b;
+        --accent-fg: #14161a;
+        --card: #1e2227;
+        --border: #30363d;
+        --term-bg: #0d0f12;
+      }
     }
     * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
     body {
       margin: 0;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
@@ -21,107 +94,360 @@
       color: var(--fg);
       line-height: 1.6;
     }
-    main {
-      max-width: 780px;
-      margin: 64px auto;
-      padding: 0 24px;
-    }
-    h1 {
-      font-size: 2.2rem;
-      margin-bottom: 8px;
-      text-align: center;
-    }
-    .subtitle {
-      text-align: center;
-      color: var(--muted);
-      margin-bottom: 40px;
-    }
-    .step {
-      margin-bottom: 28px;
-    }
-    .step-title {
-      font-weight: 600;
-      margin-bottom: 8px;
-    }
-    .cmd-box {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      background: var(--card);
-      border: 1.5px solid var(--accent);
-      border-radius: 6px;
-      padding: 14px 16px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      font-size: 0.95rem;
-      overflow-x: auto;
-    }
-    .cmd-box code {
-      white-space: nowrap;
-    }
-    button.copy {
-      background: var(--accent);
-      color: #fff;
-      border: none;
-      border-radius: 4px;
-      padding: 6px 12px;
-      font-size: 0.8rem;
-      cursor: pointer;
-      flex-shrink: 0;
-    }
-    button.copy:hover { opacity: 0.9; }
-    ul.links {
-      margin-top: 36px;
-      padding-left: 20px;
-    }
-    ul.links li { margin-bottom: 8px; }
+    .wrap { max-width: 1040px; margin: 0 auto; padding: 0 24px; }
     a { color: var(--accent); text-decoration: none; }
     a:hover { text-decoration: underline; }
+    code, pre, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+
+    /* Nav */
+    nav { padding: 18px 0; }
+    nav .wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+    .logo { font-weight: 700; font-size: 1.2rem; color: var(--fg); letter-spacing: -0.02em; }
+    .logo span { color: var(--accent); }
+    .nav-links { display: flex; gap: 20px; align-items: center; font-size: 0.92rem; }
+    .nav-links a { color: var(--muted); }
+    .nav-links a:hover { color: var(--fg); text-decoration: none; }
+
+    /* Buttons */
+    .btn {
+      display: inline-block; padding: 11px 20px; border-radius: 6px; font-weight: 600;
+      font-size: 0.95rem; border: 1.5px solid var(--accent); cursor: pointer;
+    }
+    .btn.primary { background: var(--accent); color: var(--accent-fg); }
+    .btn.ghost { background: transparent; color: var(--accent); }
+    .btn:hover { text-decoration: none; opacity: 0.9; }
+
+    /* Hero */
+    .hero { text-align: center; padding: 56px 0 48px; }
+    .badge {
+      display: inline-block; padding: 4px 12px; border: 1px solid var(--border);
+      border-radius: 999px; font-size: 0.8rem; color: var(--muted); background: var(--card); margin-bottom: 20px;
+    }
+    h1 { font-size: clamp(2rem, 5vw, 3.2rem); line-height: 1.15; margin: 0 0 16px; letter-spacing: -0.03em; }
+    h1 em { font-style: normal; color: var(--accent); }
+    .lead { max-width: 640px; margin: 0 auto 28px; color: var(--muted); font-size: 1.1rem; }
+    .cta-row { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-bottom: 36px; }
+
+    .cmd-box {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      background: var(--card); border: 1.5px solid var(--accent); border-radius: 6px;
+      padding: 14px 16px; font-size: 0.92rem; overflow-x: auto; text-align: left;
+    }
+    .cmd-box code { white-space: nowrap; }
+    .hero .cmd-box { max-width: 760px; margin: 0 auto; }
+    button.copy {
+      background: var(--accent); color: var(--accent-fg); border: none; border-radius: 4px;
+      padding: 6px 12px; font-size: 0.8rem; cursor: pointer; flex-shrink: 0;
+    }
+    button.copy:hover { opacity: 0.9; }
+    .hint { color: var(--muted); font-size: 0.85rem; margin-top: 10px; }
+
+    /* Trust strip */
+    .strip { border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); background: var(--bg-alt); }
+    .strip .wrap { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; padding-top: 22px; padding-bottom: 22px; text-align: center; }
+    .strip strong { display: block; font-size: 1.05rem; }
+    .strip span { color: var(--muted); font-size: 0.85rem; }
+
+    /* Sections */
+    section { padding: 64px 0; }
+    section.alt { background: var(--bg-alt); }
+    h2 { font-size: 1.9rem; letter-spacing: -0.02em; margin: 0 0 8px; text-align: center; }
+    .section-sub { text-align: center; color: var(--muted); max-width: 620px; margin: 0 auto 40px; }
+
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 24px; }
+    .card h3 { margin: 0 0 8px; font-size: 1.1rem; }
+    .card p { margin: 0; color: var(--muted); font-size: 0.95rem; }
+    .card .icon { font-size: 1.6rem; margin-bottom: 10px; }
+
+    .audience { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px; }
+    .audience .card h3 { color: var(--accent); }
+    .audience ul { padding-left: 18px; margin: 12px 0 0; color: var(--muted); font-size: 0.95rem; }
+    .audience li { margin-bottom: 8px; }
+    .audience li strong { color: var(--fg); }
+
+    /* Steps */
+    .steps { counter-reset: step; display: grid; gap: 20px; max-width: 760px; margin: 0 auto; }
+    .step { display: grid; grid-template-columns: 44px 1fr; gap: 16px; align-items: start; }
+    .step::before {
+      counter-increment: step; content: counter(step);
+      width: 44px; height: 44px; border-radius: 50%; background: var(--accent); color: var(--accent-fg);
+      display: flex; align-items: center; justify-content: center; font-weight: 700;
+    }
+    .step h3 { margin: 4px 0 4px; font-size: 1.05rem; }
+    .step p { margin: 0 0 10px; color: var(--muted); font-size: 0.95rem; }
+
+    /* Terminal */
+    .term { background: var(--term-bg); color: var(--term-fg); border-radius: 10px; overflow: hidden; border: 1px solid var(--border); }
+    .term-bar { display: flex; gap: 6px; padding: 10px 14px; background: rgba(255,255,255,0.05); }
+    .term-bar i { width: 11px; height: 11px; border-radius: 50%; background: #444; display: block; }
+    .term pre { margin: 0; padding: 18px; overflow-x: auto; font-size: 0.88rem; line-height: 1.7; }
+    .term .dim { color: var(--term-dim); }
+    .term .ok { color: var(--ok); }
+
+    .two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 28px; align-items: center; }
+    .two-col h3 { font-size: 1.5rem; margin: 0 0 12px; letter-spacing: -0.02em; }
+    .two-col p { color: var(--muted); }
+
+    /* Comparison */
+    table { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; font-size: 0.93rem; }
+    th, td { padding: 12px 16px; text-align: left; border-bottom: 1px solid var(--border); }
+    th { background: var(--bg-alt); font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+    tr:last-child td { border-bottom: none; }
+    td.yes { color: var(--ok); font-weight: 600; }
+    .table-wrap { overflow-x: auto; }
+
+    /* FAQ */
+    details { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 14px 18px; margin-bottom: 10px; max-width: 760px; margin-left: auto; margin-right: auto; }
+    summary { font-weight: 600; cursor: pointer; }
+    details p { margin: 10px 0 0; color: var(--muted); font-size: 0.95rem; }
+
+    /* Final CTA */
+    .final { text-align: center; }
+    .final .cmd-box { max-width: 680px; margin: 24px auto 0; }
+
+    footer { padding: 32px 0 48px; text-align: center; color: var(--muted); font-size: 0.88rem; border-top: 1px solid var(--border); }
+    footer a { margin: 0 8px; }
   </style>
 </head>
 <body>
-  <main>
-    <h1>Ship OTA updates with ease!</h1>
-    <p class="subtitle">A fast, single-binary Rust CLI for CodePush-compatible servers.</p>
 
-    <div class="step">
-      <div class="step-title">Install cpush (Linux &amp; macOS):</div>
-      <div class="cmd-box">
-        <code id="cmd-install">\curl -sSL https://mechazod.github.io/cpush-cli/install.sh | bash -s stable</code>
-        <button class="copy" onclick="copyCmd('cmd-install', this)">Copy</button>
+  <nav>
+    <div class="wrap">
+      <a class="logo" href="#">c<span>push</span></a>
+      <div class="nav-links">
+        <a href="#why">Why cpush</a>
+        <a href="#how">How it works</a>
+        <a href="#ci">CI/CD</a>
+        <a href="#faq">FAQ</a>
+        <a class="btn ghost" href="https://github.com/mechazod/cpush-cli">★ GitHub</a>
       </div>
     </div>
+  </nav>
 
-    <div class="step">
-      <div class="step-title">Install a specific version:</div>
+  <header class="hero">
+    <div class="wrap">
+      <span class="badge">Open source · CodePush-compatible · Written in Rust</span>
+      <h1>Ship mobile fixes in <em>minutes</em>,<br />not review cycles.</h1>
+      <p class="lead">
+        cpush is a fast, single-binary CLI for CodePush-compatible servers. Push over-the-air updates
+        to the iOS and Android apps you already have on the App Store and Google Play, with no Node.js toolchain required.
+      </p>
+      <div class="cta-row">
+        <a class="btn primary" href="#install">Install in 10 seconds</a>
+        <a class="btn ghost" href="https://github.com/mechazod/cpush-cli#command-reference">Read the docs</a>
+      </div>
+
       <div class="cmd-box">
-        <code id="cmd-version">\curl -sSL https://mechazod.github.io/cpush-cli/install.sh | bash -s -- --version v0.9.0</code>
-        <button class="copy" onclick="copyCmd('cmd-version', this)">Copy</button>
+        <code id="cmd-hero">\curl -sSL https://mechazod.github.io/cpush-cli/install.sh | bash -s stable</code>
+        <button class="copy" onclick="copyCmd('cmd-hero', this)">Copy</button>
+      </div>
+      <p class="hint">Linux &amp; macOS · Windows binaries on <a href="https://github.com/mechazod/cpush-cli/releases">GitHub Releases</a></p>
+    </div>
+  </header>
+
+  <div class="strip">
+    <div class="wrap">
+      <div><strong>1 binary</strong><span>No runtime to install</span></div>
+      <div><strong>Linux · macOS · Windows</strong><span>Local and CI</span></div>
+      <div><strong>CodePush-compatible</strong><span>Works with your server</span></div>
+      <div><strong>Open source</strong><span>Inspect, fork, contribute</span></div>
+    </div>
+  </div>
+
+  <section id="why">
+    <div class="wrap">
+      <h2>Built for teams who ship real apps</h2>
+      <p class="section-sub">Whether you own the roadmap or write the code, the value is the same: get improvements in front of users faster, with less risk.</p>
+
+      <div class="audience">
+        <div class="card">
+          <h3>For product &amp; business leaders</h3>
+          <ul>
+            <li><strong>Fix bugs the same day.</strong> Don't leave users on a broken release while you wait for store review.</li>
+            <li><strong>Protect revenue.</strong> Patch checkout, onboarding and paywall issues before they cost you customers.</li>
+            <li><strong>Stay in control.</strong> Point cpush at your own CodePush-compatible server. Your updates, your infrastructure.</li>
+            <li><strong>No license fees.</strong> Open source, so there is no per-seat or per-update pricing.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>For mobile developers</h3>
+          <ul>
+            <li><strong>One static binary.</strong> Install with a single command. No Node version juggling on laptops or CI runners.</li>
+            <li><strong>Fast by design.</strong> Native Rust startup keeps the release loop snappy.</li>
+            <li><strong>Pin versions.</strong> Install <code>stable</code> or an exact tag so every machine and pipeline behaves the same.</li>
+            <li><strong>Scriptable.</strong> Simple commands that drop straight into your existing release scripts.</li>
+          </ul>
+        </div>
       </div>
     </div>
+  </section>
 
-    <div class="step">
-      <div class="step-title">Log in to your CodePush server:</div>
-      <div class="cmd-box">
-        <code id="cmd-login">cpush login https://codepush.example.com</code>
-        <button class="copy" onclick="copyCmd('cmd-login', this)">Copy</button>
+  <section class="alt" id="how">
+    <div class="wrap">
+      <h2>From install to live update</h2>
+      <p class="section-sub">Three steps. Replace the server URL with your own.</p>
+
+      <div class="steps">
+        <div class="step" id="install">
+          <div>
+            <h3>Install cpush</h3>
+            <p>Latest stable, or pin a version for reproducible builds.</p>
+            <div class="cmd-box">
+              <code id="cmd-install">\curl -sSL https://mechazod.github.io/cpush-cli/install.sh | bash -s stable</code>
+              <button class="copy" onclick="copyCmd('cmd-install', this)">Copy</button>
+            </div>
+            <div class="cmd-box" style="margin-top:10px">
+              <code id="cmd-version">\curl -sSL https://mechazod.github.io/cpush-cli/install.sh | bash -s -- --version v0.9.0</code>
+              <button class="copy" onclick="copyCmd('cmd-version', this)">Copy</button>
+            </div>
+          </div>
+        </div>
+        <div class="step">
+          <div>
+            <h3>Log in to your CodePush server</h3>
+            <p>Connect once; cpush handles the rest.</p>
+            <div class="cmd-box">
+              <code id="cmd-login">cpush login https://codepush.example.com</code>
+              <button class="copy" onclick="copyCmd('cmd-login', this)">Copy</button>
+            </div>
+          </div>
+        </div>
+        <div class="step">
+          <div>
+            <h3>Release an update</h3>
+            <p>Publish your new bundle and your users receive it on their next app launch or resume.</p>
+            <!-- TODO(owner): replace with the real release command from your README, e.g. the exact subcommand and flags. -->
+            <div class="term">
+              <div class="term-bar"><i></i><i></i><i></i></div>
+<pre><span class="dim">$</span> cpush login https://codepush.example.com
+<span class="ok">✔</span> Logged in
+<span class="dim">$</span> cpush --help
+<span class="dim"># See the full command reference on GitHub</span></pre>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
+  </section>
 
-    <ul class="links">
-      <li>Read the <a href="https://github.com/mechazod/cpush-cli#command-reference">full command reference &amp; documentation</a></li>
-      <li>Download binaries directly from <a href="https://github.com/mechazod/cpush-cli/releases">GitHub Releases</a> (includes Windows)</li>
-      <li>Contribute on <a href="https://github.com/mechazod/cpush-cli">GitHub</a></li>
-    </ul>
-  </main>
+  <section id="value">
+    <div class="wrap">
+      <h2>Why teams choose cpush</h2>
+      <p class="section-sub">Less setup, fewer surprises, more time shipping.</p>
+      <div class="grid">
+        <div class="card"><div class="icon">⚡</div><h3>Fast &amp; lightweight</h3><p>A native Rust binary that starts instantly, ideal for tight dev loops and short-lived CI jobs.</p></div>
+        <div class="card"><div class="icon">📦</div><h3>Zero dependencies</h3><p>No Node.js, no global npm packages, no version conflicts. Download once and run.</p></div>
+        <div class="card"><div class="icon">🔌</div><h3>CodePush-compatible</h3><p>Designed to work with CodePush-compatible servers, so you can adopt it without rebuilding your backend.</p></div>
+        <div class="card"><div class="icon">🤖</div><h3>CI/CD friendly</h3><p>Installable in one line on Linux and macOS runners. Pin to an exact version for repeatable pipelines.</p></div>
+        <div class="card"><div class="icon">🔓</div><h3>Open &amp; auditable</h3><p>Read the source, open issues, send pull requests. No black box between you and your users' devices.</p></div>
+        <div class="card"><div class="icon">🖥️</div><h3>Cross-platform</h3><p>Linux and macOS via the installer, plus Windows binaries from GitHub Releases.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="alt" id="ci">
+    <div class="wrap two-col">
+      <div>
+        <h3>Drop it into your pipeline</h3>
+        <p>Install cpush as a CI step, pin the version, and publish updates automatically when your main branch changes.</p>
+        <a class="btn ghost" href="https://github.com/mechazod/cpush-cli#command-reference">See all commands</a>
+      </div>
+      <div class="term">
+        <div class="term-bar"><i></i><i></i><i></i></div>
+<pre><span class="dim"># .github/workflows/ota.yml (excerpt)</span>
+- name: Install cpush
+  run: |
+    \curl -sSL https://mechazod.github.io/cpush-cli/install.sh \
+      | bash -s -- --version v0.9.0
+
+- name: Log in
+  run: cpush login ${{ secrets.CODEPUSH_URL }}</pre>
+      </div>
+    </div>
+  </section>
+
+  <section id="compare">
+    <div class="wrap">
+      <h2>cpush vs. the Node-based CLI</h2>
+      <p class="section-sub">The original Microsoft code-push-cli is deprecated. cpush is a lightweight, actively developed alternative.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th></th><th>cpush</th><th>Legacy code-push-cli</th></tr></thead>
+          <tbody>
+            <tr><td>Runtime needed</td><td class="yes">None (single binary)</td><td>Node.js + npm</td></tr>
+            <tr><td>Install</td><td class="yes">One shell command</td><td>npm install -g</td></tr>
+            <tr><td>Version pinning</td><td class="yes">Built into installer</td><td>Via npm</td></tr>
+            <tr><td>Maintenance status</td><td class="yes">Open source, active</td><td>Deprecated</td></tr>
+            <tr><td>Windows</td><td class="yes">Release binaries</td><td>Via npm</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="alt" id="faq">
+    <div class="wrap">
+      <h2>Frequently asked questions</h2>
+      <p class="section-sub">The things teams ask before they adopt OTA updates.</p>
+
+      <details>
+        <summary>What can I update over the air?</summary>
+        <p>OTA updates deliver changes to your app's JavaScript bundle and bundled assets (for example in React Native or Cordova apps). Changes to native code, permissions or SDKs still require a normal store release.</p>
+      </details>
+      <details>
+        <summary>Is this allowed by Apple and Google?</summary>
+        <p>Both stores allow apps to download and run interpreted code such as JavaScript, as long as the update doesn't change the app's primary purpose or bypass store policies. Always review the current App Store and Google Play guidelines for your app.</p>
+      </details>
+      <details>
+        <summary>Do I need to host my own server?</summary>
+        <p>cpush is a CLI that talks to a CodePush-compatible server. You point it at the server you run or use, for example with <code>cpush login https://codepush.example.com</code>.</p>
+      </details>
+      <details>
+        <summary>How do I pin a specific version in CI?</summary>
+        <p>Pass <code>--version</code> to the installer, for example <code>--version v0.9.0</code>, so every pipeline run uses the same binary.</p>
+      </details>
+      <details>
+        <summary>Is it free?</summary>
+        <p>Yes. cpush is open source. You can use it, inspect it and contribute on GitHub.</p>
+      </details>
+    </div>
+  </section>
+
+  <section class="final">
+    <div class="wrap">
+      <h2>Ready to ship faster?</h2>
+      <p class="section-sub">Install cpush, connect your server, and publish your first update today.</p>
+      <div class="cta-row">
+        <a class="btn primary" href="https://github.com/mechazod/cpush-cli#command-reference">Read the docs</a>
+        <a class="btn ghost" href="https://github.com/mechazod/cpush-cli">Star on GitHub</a>
+      </div>
+      <div class="cmd-box">
+        <code id="cmd-final">\curl -sSL https://mechazod.github.io/cpush-cli/install.sh | bash -s stable</code>
+        <button class="copy" onclick="copyCmd('cmd-final', this)">Copy</button>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="wrap">
+      <p>
+        <a href="https://github.com/mechazod/cpush-cli">GitHub</a>
+        <a href="https://github.com/mechazod/cpush-cli/releases">Releases</a>
+        <a href="https://github.com/mechazod/cpush-cli#command-reference">Documentation</a>
+        <a href="https://github.com/mechazod/cpush-cli/issues">Report an issue</a>
+      </p>
+      <p>cpush is an independent open-source project and is not affiliated with Microsoft, Apple or Google.</p>
+    </div>
+  </footer>
 
   <script>
     function copyCmd(id, btn) {
-      const text = document.getElementById(id).textContent;
-      navigator.clipboard.writeText(text).then(() => {
-        const prev = btn.textContent;
+      var text = document.getElementById(id).textContent;
+      navigator.clipboard.writeText(text).then(function () {
+        var prev = btn.textContent;
         btn.textContent = "Copied!";
-        setTimeout(() => { btn.textContent = prev; }, 1500);
+        setTimeout(function () { btn.textContent = prev; }, 1500);
       });
     }
   </script>
